@@ -6,6 +6,7 @@ A super simple FastAPI application that allows students to view and sign up for 
 
 - View all available extracurricular activities
 - Sign up for activities
+- Prevent duplicate sign-ups for the same activity
 
 ## Getting Started
 
