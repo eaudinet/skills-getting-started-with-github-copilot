@@ -22,6 +22,17 @@ class UnregisterTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(activities["Test Club"]["participants"], ["other@example.com"])
             self.assertEqual(activities["Other Club"]["participants"], ["student+one@example.com"])
+            self.assertEqual(
+                client.get("/activities").json()["Test Club"]["participants"],
+                ["other@example.com"],
+            )
+            self.assertEqual(
+                client.post(
+                    "/activities/Test Club/signup",
+                    params={"email": "student+one@example.com"},
+                ).status_code,
+                200,
+            )
 
     def test_unregister_rejects_unknown_activity_or_student(self):
         with patch.dict(activities, {"Test Club": {"participants": ["other@example.com"]}}, clear=True):
