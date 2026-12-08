@@ -8,9 +8,13 @@ document.addEventListener("DOMContentLoaded", () => {
   async function fetchActivities() {
     try {
       const response = await fetch("/activities");
+      if (!response.ok) {
+        throw new Error(`Failed to load activities: ${response.status}`);
+      }
       const activities = await response.json();
 
       // Clear loading message
+      const selectedActivity = activitySelect.value;
       activitiesList.innerHTML = "";
       activitySelect.innerHTML = '<option value="">-- Select an activity --</option>';
 
@@ -39,7 +43,36 @@ document.addEventListener("DOMContentLoaded", () => {
           const participantsList = document.createElement("ul");
           details.participants.forEach((participant) => {
             const participantItem = document.createElement("li");
-            participantItem.textContent = participant;
+            const participantName = document.createElement("span");
+            participantName.textContent = participant;
+            participantItem.appendChild(participantName);
+
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "remove-participant";
+            removeButton.textContent = "×";
+            removeButton.setAttribute("aria-label", `Unregister ${participant} from ${name}`);
+            removeButton.title = `Unregister ${participant}`;
+            removeButton.addEventListener("click", async () => {
+              removeButton.disabled = true;
+              errorMessage.textContent = "";
+              try {
+                const response = await fetch(
+                  `/activities/${encodeURIComponent(name)}/signup?email=${encodeURIComponent(participant)}`,
+                  { method: "DELETE" }
+                );
+                const result = await response.json();
+                if (!response.ok) {
+                  throw new Error(result.detail || "Failed to unregister student.");
+                }
+                await fetchActivities();
+              } catch (error) {
+                errorMessage.textContent = error.message || "Failed to unregister student. Please try again.";
+                console.error("Error unregistering student:", error);
+                removeButton.disabled = false;
+              }
+            });
+            participantItem.appendChild(removeButton);
             participantsList.appendChild(participantItem);
           });
           participantsSection.appendChild(participantsList);
@@ -50,6 +83,11 @@ document.addEventListener("DOMContentLoaded", () => {
           participantsSection.appendChild(emptyMessage);
         }
 
+        const errorMessage = document.createElement("p");
+        errorMessage.className = "participant-error";
+        errorMessage.setAttribute("role", "alert");
+        participantsSection.appendChild(errorMessage);
+
         activityCard.appendChild(participantsSection);
         activitiesList.appendChild(activityCard);
 
@@ -59,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
         option.textContent = name;
         activitySelect.appendChild(option);
       });
+      activitySelect.value = selectedActivity;
     } catch (error) {
       activitiesList.innerHTML = "<p>Failed to load activities. Please try again later.</p>";
       console.error("Error fetching activities:", error);
